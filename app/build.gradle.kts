@@ -25,7 +25,6 @@ android {
         }
     }
 
-    // Tetap aktifkan ini untuk kebutuhan MainActivity
     buildFeatures {
         viewBinding = true
         dataBinding = true
@@ -48,11 +47,9 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.activity:activity-ktx:1.9.0")
 
-    // Coroutines untuk MainActivity
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
-    // KOREKSI UTAMA: Mengembalikan ke io.github.rosemoe tapi dengan format BOM yang benar
     implementation(platform("io.github.rosemoe:editor-bom:0.24.4"))
     implementation("io.github.rosemoe:editor")
     implementation("io.github.rosemoe:editor-lsp")
