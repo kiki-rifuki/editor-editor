@@ -1,13 +1,4 @@
 pluginManagement {
-    buildscript {
-        repositories {
-            mavenCentral()
-            google()
-        }
-        dependencies {
-            classpath("com.android.tools:r8:8.6.25") 
-        }
-    }
     repositories {
         google()
         mavenCentral()
