@@ -1,5 +1,7 @@
 # Zed Android
 
+**You're on dev branch**
+
 ## Guide
 
 This boilerplate provides a working Android project with:
