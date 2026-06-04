@@ -42,4 +42,3 @@ dependencies {
     implementation("io.github.Rosemoe.sora-editor:language-textmate:0.24.5")
     implementation("androidx.activity:activity-ktx:1.8.0")
 }
-
