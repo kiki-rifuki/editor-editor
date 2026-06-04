@@ -30,22 +30,6 @@
 #       best to leave the defaults, but to customize when it is easiest to do so
 #       by modifying this script.
 #
-#   Busybox and similar reduced shells will NOT work, because this script
-#   requires all of these POSIX shell features:
-#     * functions;
-#     * expansions «$var», «${var}», «${var:-default}», «${var+SET}»,
-#       «${var#pattern}», «${var%pattern}».
-#     * compound commands having a testable exit status, especially «case»;
-#     * various built-in commands including «command», «set», and «ulimit».
-#
-#   Important for patching:
-#
-#   (2) When using the GPL the killall fix must be replicated in the copies
-#       of this script in:
-#
-#            - error/ErrorGradlePlugin.scala
-#            - integTest/Fixtures.scala
-#
 ##############################################################################
 
 # Attempt to set APP_HOME
@@ -109,7 +93,6 @@ esac
 
 CLASSPATH=$APP_HOME/gradle/wrapper/gradle-wrapper.jar
 
-
 # Determine the Java command to use to start the JVM.
 if [ -n "$JAVA_HOME" ] ; then
     if [ -x "$JAVA_HOME/jre/sh/java" ] ; then
@@ -142,7 +125,7 @@ if ! "$cygwin" && ! "$darwin" && ! "$nonstop" ; then
         MAX_FD_LIMIT=$((9223372036854775807))
         ;;
     esac
-    ulimit -n $MAX_FD_LIMIT
+    ulimit -n $MAX_FD_LIMIT 2>/dev/null || true
 fi
 
 # Collect all arguments for the java command, stacking in reverse order:
@@ -162,21 +145,30 @@ if [ "$?" -eq 0 ] ; then
 fi
 
 # Now convert the arguments - kludge to limit ourselves to /bin/sh
-i=0
 for arg in "$@" ; do
+    if [ -n "$os400" ] ; then
+        # "for" loops are not supported in the OSF shell.
+        # Use 'for arg in ...' syntax.
+        arg=`cygpath --unix "$arg"`
+    fi
+    # Prepend a relative slash if necessary
     case $arg in #(
-      -*)   false;;                            # don't match the fused -gD--whatever
-      *)    true;;
+      /*)   ;;
+      ?:/*) ;;
+      *)    arg=./$arg ;;
     esac
-    i=`expr $i + 1`
+    # Now, shift all that.
+    set -- "$@" "$arg"
 done
-j=0
+
+# Escape application args
 for arg in "$@" ; do
-    case $arg in #(
-      -*)  addJava "$arg";;
-      *)   addArgs "$arg";;
+    case $arg in
+      *[\\`"$]*)
+        arg=`printf '%s\n' "$arg" | sed "s/\([$\\\\\"\`]\)/\\\\\1/g"`
+        ;;
     esac
-    j=`expr $j + 1`
+    ARGS="$ARGS $arg"
 done
 
 eval set -- $DEFAULT_JVM_OPTS $JAVA_OPTS $GRADLE_OPTS "\"-Dorg.gradle.appname=$APP_BASE_NAME\"" -classpath "\"$CLASSPATH\"" org.gradle.wrapper.GradleWrapperMain "$@"
