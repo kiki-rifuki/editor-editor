@@ -32,13 +32,17 @@ android {
 }
 
 dependencies {
-        implementation("androidx.core:core-ktx:1.12.0")
-        implementation("androidx.appcompat:appcompat:1.6.1")
-        implementation("com.google.android.material:material:1.11.0")
-        implementation("androidx.constraintlayout:constraintlayout:2.1.4")
-        implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.20")
-        implementation("com.github.Rosemoe.sora-editor:editor:0.24.5")
-        implementation("com.github.Rosemoe.sora-editor:editor-lsp:0.24.5")
-        implementation("com.github.Rosemoe.sora-editor:language-textmate:0.24.5")
-        implementation("androidx.activity:activity-ktx:1.8.0") 
+    implementation("androidx.core:core-ktx:1.12.0")
+    implementation("androidx.appcompat:appcompat:1.6.1")
+    implementation("com.google.android.material:material:1.11.0")
+    implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.20")
+
+    // Sora Editor
+    implementation(platform("io.github.rosemoe:editor-bom:0.24.5"))
+    implementation("io.github.rosemoe:editor")
+    implementation("io.github.rosemoe:editor-lsp")
+    implementation("io.github.rosemoe:language-textmate")
+
+    implementation("androidx.activity:activity-ktx:1.8.0")
 }
