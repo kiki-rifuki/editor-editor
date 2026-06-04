@@ -1,6 +1,6 @@
 plugins {
-        id("com.android.application") version "8.6.0"
-        id("org.jetbrains.kotlin.android") version "1.9.24"
+    id("com.android.application") version "8.6.0"
+    id("org.jetbrains.kotlin.android") version "2.0.0"
 }
 
 android {
@@ -18,7 +18,16 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
+    }
+
+    buildFeatures {
+        viewBinding = true
+        dataBinding = true
     }
 
     compileOptions {
@@ -32,16 +41,17 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.12.0")
-    implementation("androidx.appcompat:appcompat:1.6.1")
-    implementation("com.google.android.material:material:1.11.0")
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("com.google.android.material:material:1.12.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.24")
+    implementation("androidx.activity:activity-ktx:1.9.0")
 
-    implementation(platform("io.github.rosemoe:editor-bom:0.24.4"))
-    implementation("io.github.rosemoe:editor")
-    implementation("io.github.rosemoe:editor-lsp")
-    implementation("io.github.rosemoe:language-textmate")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
-    implementation("androidx.activity:activity-ktx:1.8.0")
+    implementation(platform("io.github.rosemoe.sora-editor:editor-bom:0.24.4"))
+    implementation("io.github.rosemoe.sora-editor:editor")
+    implementation("io.github.rosemoe.sora-editor:editor-lsp")
+    implementation("io.github.rosemoe.sora-editor:language-textmate")
 }
