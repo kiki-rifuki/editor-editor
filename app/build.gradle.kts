@@ -37,9 +37,8 @@ dependencies {
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.20")
-
-    // Sora Editor
-    implementation(platform("io.github.rosemoe:editor-bom:0.24.5"))
+    //Sora
+    implementation(platform("io.github.rosemoe:editor-bom:0.23.5"))
     implementation("io.github.rosemoe:editor")
     implementation("io.github.rosemoe:editor-lsp")
     implementation("io.github.rosemoe:language-textmate")
