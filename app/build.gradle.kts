@@ -1,6 +1,6 @@
 plugins {
         id("com.android.application") version "8.6.0"
-        id("org.jetbrains.kotlin.android") version "1.9.20"
+        id("org.jetbrains.kotlin.android") version "1.9.24"
 }
 
 android {
@@ -36,7 +36,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.20")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.24")
 
     implementation(platform("io.github.rosemoe:editor-bom:0.24.4"))
     implementation("io.github.rosemoe:editor")
