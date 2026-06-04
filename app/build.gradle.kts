@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.zela.editor"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.zela.editor"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 1
         versionName = "0.1.0-alpha"
     }
@@ -37,8 +37,8 @@ dependencies {
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("org.jetbrains.kotlin:kotlin-stdlib:1.9.20")
-    //Sora
-    implementation(platform("io.github.rosemoe:editor-bom:0.23.5"))
+
+    implementation(platform("io.github.rosemoe:editor-bom:0.24.4"))
     implementation("io.github.rosemoe:editor")
     implementation("io.github.rosemoe:editor-lsp")
     implementation("io.github.rosemoe:language-textmate")
