@@ -1,6 +1,6 @@
 plugins {
-    id("com.android.application") version "8.6.0"
-    id("org.jetbrains.kotlin.android") version "2.0.0"
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android") 
 }
 
 android {
@@ -47,8 +47,8 @@ dependencies {
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
     implementation("androidx.activity:activity-ktx:1.9.0")
 
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     implementation(platform("io.github.rosemoe.sora-editor:editor-bom:0.24.4"))
     implementation("io.github.rosemoe.sora-editor:editor")
