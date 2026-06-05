@@ -45,7 +45,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun initializeEditor() {
-        // Set a basic language (Kotlin for now, can be changed)
+        // Configure basic editor settings first to ensure the UI is ready
+        editor.isEditable = true
+        editor.setWordwrap(true)
+        editor.setLineInfoPanelPositionMode(0) // Show line numbers
+
         try {
             CoroutineScope(Dispatchers.IO).launch {
                 val language = createTextMateLanguage("kotlin")
@@ -56,22 +60,21 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) {
             Toast.makeText(this, "Failed to load language: ${e.message}", Toast.LENGTH_SHORT).show()
         }
-
-        // Basic editor settings
-        editor.isEditable = true
-        editor.setWordwrap(true)
-        editor.setLineInfoPanelPositionMode(0) // Show line numbers
     }
 
     private fun createTextMateLanguage(languageName: String): Language {
-        // Load TextMate grammar for the language
-        // For simplicity, return a default Kotlin language
-        // In production, load from assets
-        return TextMateLanguage.create(
-            "kotlin",
-            null, // grammar (optional for now)
-            null  // theme (optional for now)
-        )
+        // Safely load the TextMate grammar file from assets/textmate/kotlin.json
+        // Ensure this file exists in your project's assets directory!
+        return try {
+            val assetManager = applicationContext.assets
+            val inputStream = assetManager.open("textmate/$languageName.json")
+            
+            // Using the InputStream factory method prevents K2 compiler from crashing due to null parameters
+            TextMateLanguage.create(inputStream, languageName)
+        } catch (e: Exception) {
+            // Fallback implementation to prevent application crash during compilation if asset is missing
+            TextMateLanguage.create("source.kotlin", false)
+        }
     }
 
     private fun requestPermissionsIfNeeded() {
@@ -103,7 +106,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openFileChooser() {
-        // Simple file chooser - in production use a proper file picker library
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "text/*"
@@ -163,3 +165,4 @@ class MainActivity : AppCompatActivity() {
         title = currentFile?.name ?: "Untitled - Zela"
     }
 }
+
