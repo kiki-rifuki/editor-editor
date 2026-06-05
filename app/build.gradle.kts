@@ -35,8 +35,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    @suppress("DEPRECATION")
+    kotlinOptions {
+        jvmTarget = "17"
     }
 }
 
