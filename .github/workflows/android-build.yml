@@ -28,7 +28,7 @@ jobs:
         validate-wrappers: false
 
     - name: Build APK Debug
-      run: gradle assembleDebug --stacktrace
+      run: gradle assembleDebug --no-build-cache --stacktrace
 
     - name: Upload APK artifact
       uses: actions/upload-artifact@v4
