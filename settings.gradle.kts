@@ -6,3 +6,5 @@ pluginManagement {
 }
 
 rootProject.name = "aplikasi-auto"
+
+include("app")
