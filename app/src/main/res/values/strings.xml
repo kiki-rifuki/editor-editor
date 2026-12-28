@@ -1,4 +1,16 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">aplikasi-auto</string>
+    <string name="notification_channel">Pemicu charger</string>
+    <string name="notification_title">Pintasan aktif: memantau charger</string>
+    <string name="service_start">Nyalakan service</string>
+    <string name="service_stop">Matikan service</string>
+    <string name="overlay_permission">Izin tampil di atas aplikasi lain</string>
+    <string name="add_open_app">Tambah buka app</string>
+    <string name="add_volume">Tambah volume media</string>
+    <string name="remove">Hapus</string>
+    <string name="status_format">Service: %1$s\nIzin overlay: %2$s</string>
+    <string name="on">aktif</string>
+    <string name="off">nonaktif</string>
+    <string name="empty_actions">Belum ada aksi</string>
+    <string name="actions_header">Daftar aksi</string>
 </resources>

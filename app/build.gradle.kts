@@ -24,6 +24,4 @@ android {
     }
 }
 
-dependencies {
-    implementation(kotlin("android"))
-}
+
