@@ -22,6 +22,20 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    val keystore = System.getenv("SIGNING_KEYSTORE")
+    if (keystore != null) {
+        signingConfigs {
+            create("fixed") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+        buildTypes {
+            getByName("debug").signingConfig = signingConfigs.getByName("fixed")
+        }
+    }
 }
 
 
