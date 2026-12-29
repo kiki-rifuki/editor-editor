@@ -25,21 +25,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingTop="12dp"
-            android:text="@string/actions_header" />
+            android:text="@string/automations_header" />
         <LinearLayout
-            android:id="@+id/action_list"
+            android:id="@+id/automation_list"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
         <Button
-            android:id="@+id/add_open_app"
+            android:id="@+id/add_automation"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/add_open_app" />
-        <Button
-            android:id="@+id/add_volume"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/add_volume" />
+            android:text="@string/add_automation" />
     </LinearLayout>
 </ScrollView>

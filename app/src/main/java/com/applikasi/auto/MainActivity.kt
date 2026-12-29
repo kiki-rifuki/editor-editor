@@ -2,119 +2,303 @@ package com.applikasi.auto
 
 import android.Manifest
 import android.app.Activity
-import android.app.ActivityManager
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.widget.Button
+import android.widget.CheckBox
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 
 class MainActivity : Activity() {
     private lateinit var statusText: TextView
     private lateinit var toggleButton: Button
-    private lateinit var actionList: LinearLayout
-    private var actions: MutableList<Action> = mutableListOf()
+    private lateinit var automationList: LinearLayout
+    private var automations: MutableList<Automation> = mutableListOf()
+    private var pendingPermission: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
         statusText = findViewById(R.id.status)
         toggleButton = findViewById(R.id.toggle_service)
-        actionList = findViewById(R.id.action_list)
-        actions = Actions.load(this).toMutableList()
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        }
+        automationList = findViewById(R.id.automation_list)
+        automations = Automations.load(this)
 
         toggleButton.setOnClickListener {
-            if (isServiceRunning()) {
+            if (TriggerService.isRunning(this)) {
                 stopService(Intent(this, TriggerService::class.java))
+                DebugLog.append(this, "UI SERVICE stop")
             } else {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    !ActionPermissions.postNotifications(this)
+                ) {
+                    requestPermissions(
+                        arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                        ActionPermissions.REQUEST_NOTIFICATIONS,
+                    )
+                }
                 try {
                     startForegroundService(Intent(this, TriggerService::class.java))
-                } catch (_: Exception) {
-                    // Android 12+ bisa menolak start foreground service
+                    DebugLog.append(this, "UI SERVICE start")
+                } catch (e: Exception) {
+                    val message = getString(R.string.service_start_error)
+                    DebugLog.append(this, "UI SERVICE start gagal: ${e.javaClass.simpleName}: ${e.message}")
+                    DebugLog.show(this, message)
                 }
             }
             refresh()
         }
         findViewById<Button>(R.id.overlay_permission).setOnClickListener {
-            startActivity(
-                Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName"),
-                ),
-            )
+            pendingPermission = Actions.TYPE_OPEN_APP
+            ActionPermissions.request(this, Actions.TYPE_OPEN_APP)
         }
-        findViewById<Button>(R.id.add_open_app).setOnClickListener { showAppPicker() }
-        findViewById<Button>(R.id.add_volume).setOnClickListener { showVolumePicker() }
+        findViewById<Button>(R.id.add_automation).setOnClickListener { showTriggerPicker() }
         refresh()
-        renderActions()
+        renderAutomations()
     }
 
     override fun onResume() {
         super.onResume()
         refresh()
+        pendingPermission?.let { type ->
+            pendingPermission = null
+            if (!ActionPermissions.isGranted(this, type)) {
+                notifyDenied(type)
+            }
+        }
     }
 
-    private fun isServiceRunning(): Boolean {
-        val manager = getSystemService(ACTIVITY_SERVICE) as ActivityManager
-        return manager.getRunningServices(Int.MAX_VALUE)
-            .any { it.service.className == TriggerService::class.java.name }
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == ActionPermissions.REQUEST_CAMERA &&
+            grantResults.firstOrNull() != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifyDenied(Actions.TYPE_TORCH)
+        }
+    }
+
+    private fun notifyDenied(type: String) {
+        val message = ActionPermissions.message(this, type)
+        DebugLog.append(this, "DENIED $type: $message")
+        DebugLog.show(this, message)
+    }
+
+    private fun requestPermission(type: String) {
+        if (type == Actions.TYPE_MEDIA_VOLUME) return
+        if (type != Actions.TYPE_TORCH) pendingPermission = type
+        ActionPermissions.request(this, type)
     }
 
     private fun refresh() {
-        val running = isServiceRunning()
+        val running = TriggerService.isRunning(this)
         val service = getString(if (running) R.string.on else R.string.off)
-        val overlay = getString(if (Settings.canDrawOverlays(this)) R.string.on else R.string.off)
+        val overlay = getString(if (ActionPermissions.overlay(this)) R.string.on else R.string.off)
         statusText.text = getString(R.string.status_format, service, overlay)
         toggleButton.setText(if (running) R.string.service_stop else R.string.service_start)
     }
 
-    private fun renderActions() {
-        actionList.removeAllViews()
-        if (actions.isEmpty()) {
-            actionList.addView(TextView(this).apply { text = getString(R.string.empty_actions) })
+    private fun renderAutomations() {
+        automationList.removeAllViews()
+        if (automations.isEmpty()) {
+            automationList.addView(TextView(this).apply { text = getString(R.string.empty_automations) })
             return
         }
-        actions.forEachIndexed { index, action ->
-            val label = when (action.type) {
-                Actions.TYPE_OPEN_APP -> "${getString(R.string.add_open_app)}: ${action.packageName}"
-                Actions.TYPE_MEDIA_VOLUME -> "${getString(R.string.add_volume)}: ${action.volume}"
-                else -> action.type
-            }
+        automations.forEachIndexed { index, automation ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
             }
             row.addView(TextView(this).apply {
-                text = label
+                text = "${Automations.label(this@MainActivity, automation.trigger)} (${automation.actions.size})"
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            row.addView(CheckBox(this).apply {
+                isChecked = automation.enabled
+                setOnCheckedChangeListener { _, checked ->
+                    automations[index] = automations[index].copy(enabled = checked)
+                    Automations.save(this@MainActivity, automations)
+                    DebugLog.append(this@MainActivity, "UI toggle [$index] ${automation.trigger} enabled=$checked")
+                }
+            })
+            row.addView(Button(this).apply {
+                text = getString(R.string.edit)
+                setOnClickListener { showEditor(index) }
             })
             row.addView(Button(this).apply {
                 text = getString(R.string.remove)
-                setOnClickListener {
-                    actions.removeAt(index)
-                    Actions.save(this@MainActivity, actions)
-                    renderActions()
-                }
+                setOnClickListener { confirmDelete(index) }
             })
-            actionList.addView(row)
+            automationList.addView(row)
         }
     }
 
-    private fun showAppPicker() {
+    private fun showTriggerPicker() {
+        val triggers = arrayOf(
+            Automations.TRIGGER_CHARGER_CONNECTED,
+            Automations.TRIGGER_CHARGER_DISCONNECTED,
+        )
+        val labels = triggers.map { Automations.label(this, it) }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.add_automation)
+            .setItems(labels) { _, which ->
+                val index = automations.size
+                automations.add(Automation(triggers[which], true, emptyList()))
+                Automations.save(this, automations)
+                DebugLog.append(this, "UI add automation trigger=${triggers[which]}")
+                renderAutomations()
+                showEditor(index)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun confirmDelete(index: Int) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.delete_automation)
+            .setPositiveButton(R.string.remove) { _, _ ->
+                val removed = automations.removeAt(index)
+                Automations.save(this, automations)
+                DebugLog.append(this, "UI delete automation [$index] trigger=${removed.trigger}")
+                renderAutomations()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showEditor(index: Int) {
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val columns = listOf(
+            LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL },
+            LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL },
+        )
+        columns[0].addView(Button(this).apply {
+            text = getString(R.string.add_open_app)
+            setOnClickListener { showAppPicker { addAction(index, Action(Actions.TYPE_OPEN_APP, packageName = it)) } }
+        })
+        columns[1].addView(Button(this).apply {
+            text = getString(R.string.add_volume)
+            setOnClickListener {
+                val max = getSystemService(AudioManager::class.java)
+                    .getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                showSeekDialog(R.string.add_volume, max) {
+                    addAction(index, Action(Actions.TYPE_MEDIA_VOLUME, value = it))
+                }
+            }
+        })
+        columns[0].addView(Button(this).apply {
+            text = getString(R.string.add_brightness)
+            setOnClickListener {
+                showSeekDialog(R.string.add_brightness, 255) {
+                    addAction(index, Action(Actions.TYPE_BRIGHTNESS, value = it))
+                }
+            }
+        })
+        columns[1].addView(Button(this).apply {
+            text = getString(R.string.add_dnd)
+            setOnClickListener {
+                showChoiceDialog(R.string.add_dnd, R.string.dnd_on, R.string.dnd_off) {
+                    addAction(index, Action(Actions.TYPE_DND, value = it))
+                }
+            }
+        })
+        columns[0].addView(Button(this).apply {
+            text = getString(R.string.add_torch)
+            setOnClickListener {
+                showChoiceDialog(R.string.add_torch, R.string.torch_on, R.string.torch_off) {
+                    addAction(index, Action(Actions.TYPE_TORCH, value = it))
+                }
+            }
+        })
+        columns[1].addView(Button(this).apply {
+            text = getString(R.string.add_url)
+            setOnClickListener { showUrlDialog { addAction(index, Action(Actions.TYPE_OPEN_URL, url = it)) } }
+        })
+        columns.forEach { column ->
+            column.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            root.addView(column)
+        }
+
+        val actionRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun renderRows() {
+            actionRows.removeAllViews()
+            val list = automations[index].actions
+            if (list.isEmpty()) {
+                actionRows.addView(TextView(this).apply { text = getString(R.string.empty_actions) })
+                return
+            }
+            list.forEachIndexed { actionIndex, action ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                row.addView(TextView(this).apply {
+                    text = describeAction(action)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                })
+                row.addView(Button(this).apply {
+                    text = getString(R.string.remove)
+                    setOnClickListener {
+                        automations[index] = automations[index].copy(
+                            actions = automations[index].actions.toMutableList()
+                                .also { it.removeAt(actionIndex) },
+                        )
+                        Automations.save(this@MainActivity, automations)
+                        DebugLog.append(this@MainActivity, "UI remove action ${Actions.describe(action)}")
+                        renderRows()
+                        renderAutomations()
+                    }
+                })
+                actionRows.addView(row)
+            }
+        }
+        fun addAction(action: Action) {
+            automations[index] = automations[index].copy(
+                actions = automations[index].actions + action,
+            )
+            Automations.save(this, automations)
+            DebugLog.append(this, "UI add action [${index}] ${Actions.describe(action)}")
+            renderRows()
+            renderAutomations()
+            requestPermission(action.type)
+        }
+
+        renderRows()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(root)
+            addView(actionRows)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(Automations.label(this, automations[index].trigger))
+            .setView(ScrollView(this).apply { addView(content) })
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun describeAction(action: Action): String = when (action.type) {
+        Actions.TYPE_OPEN_APP -> "${getString(R.string.add_open_app)}: ${action.packageName}"
+        Actions.TYPE_MEDIA_VOLUME -> "${getString(R.string.add_volume)}: ${action.value}"
+        Actions.TYPE_BRIGHTNESS -> "${getString(R.string.add_brightness)}: ${action.value}"
+        Actions.TYPE_DND -> "${getString(R.string.add_dnd)}: ${getString(if (action.value == 1) R.string.on else R.string.off)}"
+        Actions.TYPE_TORCH -> "${getString(R.string.add_torch)}: ${getString(if (action.value == 1) R.string.on else R.string.off)}"
+        Actions.TYPE_OPEN_URL -> "${getString(R.string.add_url)}: ${action.url}"
+        else -> action.type
+    }
+
+    private fun showAppPicker(onPick: (String) -> Unit) {
         val apps = packageManager.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
             0,
@@ -122,27 +306,46 @@ class MainActivity : Activity() {
         if (apps.isEmpty()) return
         AlertDialog.Builder(this)
             .setTitle(R.string.add_open_app)
-            .setItems(apps.toTypedArray()) { _, which ->
-                actions.add(Action(Actions.TYPE_OPEN_APP, packageName = apps[which]))
-                Actions.save(this, actions)
-                renderActions()
+            .setItems(apps.toTypedArray()) { _, which -> onPick(apps[which]) }
+            .show()
+    }
+
+    private fun showSeekDialog(titleRes: Int, max: Int, onPick: (Int) -> Unit) {
+        val seek = SeekBar(this).apply {
+            this.max = max
+            progress = max / 2
+        }
+        AlertDialog.Builder(this)
+            .setTitle(titleRes)
+            .setView(seek)
+            .setPositiveButton(android.R.string.ok) { _, _ -> onPick(seek.progress) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showChoiceDialog(titleRes: Int, onRes: Int, offRes: Int, onPick: (Int) -> Unit) {
+        AlertDialog.Builder(this)
+            .setTitle(titleRes)
+            .setItems(arrayOf(getString(onRes), getString(offRes))) { _, which ->
+                onPick(if (which == 0) 1 else 0)
             }
             .show()
     }
 
-    private fun showVolumePicker() {
-        val seek = SeekBar(this).apply {
-            max = getSystemService(AudioManager::class.java)
-                .getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            progress = max / 2
-        }
+    private fun showUrlDialog(onPick: (String) -> Unit) {
+        val input = EditText(this).apply { hint = "https://" }
         AlertDialog.Builder(this)
-            .setTitle(R.string.add_volume)
-            .setView(seek)
+            .setTitle(R.string.add_url)
+            .setView(input)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                actions.add(Action(Actions.TYPE_MEDIA_VOLUME, volume = seek.progress))
-                Actions.save(this, actions)
-                renderActions()
+                val url = input.text.toString().trim()
+                if (url.startsWith("http://") || url.startsWith("https://")) {
+                    onPick(url)
+                } else {
+                    val message = "URL harus diawali http:// atau https://"
+                    DebugLog.append(this, "UI invalid url: $url")
+                    DebugLog.show(this, message)
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()

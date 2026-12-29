@@ -6,10 +6,11 @@ import android.content.Intent
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        DebugLog.append(context, "BOOT_COMPLETED")
         try {
             context.startForegroundService(Intent(context, TriggerService::class.java))
-        } catch (_: Exception) {
-            // service sudah aktif atau start tidak diizinkan
+        } catch (e: Exception) {
+            DebugLog.append(context, "BOOT start gagal: ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 }

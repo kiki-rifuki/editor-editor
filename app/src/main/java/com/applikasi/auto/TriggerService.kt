@@ -1,5 +1,6 @@
 package com.applikasi.auto
 
+import android.app.ActivityManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -14,7 +15,16 @@ import android.os.IBinder
 class TriggerService : Service() {
     private val powerReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            Actions.run(context, Actions.load(context))
+            val trigger = when (intent.action) {
+                Intent.ACTION_POWER_CONNECTED -> Automations.TRIGGER_CHARGER_CONNECTED
+                Intent.ACTION_POWER_DISCONNECTED -> Automations.TRIGGER_CHARGER_DISCONNECTED
+                else -> return
+            }
+            DebugLog.append(context, "EVENT $trigger")
+            val matched = Automations.load(context).filter { it.enabled && it.trigger == trigger }
+            val actions = matched.flatMap { it.actions }
+            DebugLog.append(context, "RUN trigger=$trigger automations=${matched.size} actions=${actions.size}")
+            Actions.run(context, actions)
         }
     }
 
@@ -40,20 +50,33 @@ class TriggerService : Service() {
             .build()
         startForeground(1, notification)
 
-        val filter = IntentFilter(Intent.ACTION_POWER_CONNECTED)
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_POWER_DISCONNECTED)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(powerReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(powerReceiver, filter)
         }
+        DebugLog.append(this, "SERVICE start")
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
         unregisterReceiver(powerReceiver)
+        DebugLog.append(this, "SERVICE stop")
         super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    companion object {
+        fun isRunning(context: Context): Boolean {
+            val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            return manager.getRunningServices(Int.MAX_VALUE)
+                .any { it.service.className == TriggerService::class.java.name }
+        }
+    }
 }
