@@ -19,8 +19,8 @@ jobs:
           SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
         run: |
           if [ -n "$SIGNING_KEYSTORE_B64" ]; then
-            printf '%s' "$SIGNING_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/pintasan.jks"
-            echo "SIGNING_KEYSTORE=$RUNNER_TEMP/pintasan.jks" >> "$GITHUB_ENV"
+            printf '%s' "$SIGNING_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/pintasan.p12"
+            echo "SIGNING_KEYSTORE=$RUNNER_TEMP/pintasan.p12" >> "$GITHUB_ENV"
           fi
       - name: Build APK
         env:
