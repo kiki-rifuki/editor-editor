@@ -21,10 +21,15 @@ class TriggerService : Service() {
                 else -> return
             }
             DebugLog.append(context, "EVENT $trigger")
-            val matched = Automations.load(context).filter { it.enabled && it.trigger == trigger }
-            val actions = matched.flatMap { it.actions }
-            DebugLog.append(context, "RUN trigger=$trigger automations=${matched.size} actions=${actions.size}")
-            Actions.run(context, actions)
+            val all = Automations.load(context)
+            val matched = all.mapIndexedNotNull { index, automation ->
+                if (automation.enabled && automation.trigger == trigger) index to automation else null
+            }
+            val actionCount = matched.sumOf { it.second.actions.size }
+            DebugLog.append(context, "RUN trigger=$trigger automations=${matched.size} actions=$actionCount")
+            matched.forEach { (index, automation) ->
+                Actions.run(context, Automations.displayLabel(context, index, automation), automation.actions)
+            }
         }
     }
 

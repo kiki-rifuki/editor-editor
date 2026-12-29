@@ -29,4 +29,16 @@
     <string name="torch_on">Nyalakan senter</string>
     <string name="torch_off">Matikan senter</string>
     <string name="debug_tile_label">Debug log</string>
+    <string name="history">Riwayat eksekusi</string>
+    <string name="history_empty">Belum ada riwayat eksekusi</string>
+    <string name="history_format">%1$s | %2$s | %3$s | %4$s%5$s</string>
+    <string name="history_success">SUKSES</string>
+    <string name="history_failed">GAGAL</string>
+    <string name="clear_history">Hapus riwayat</string>
+    <string name="select_qs_automation">Pilih automasi untuk tile QS</string>
+    <string name="qs_tile_unselected">Pilih automasi di app</string>
+    <string name="qs_tile_running">Menjalankan: %1$s</string>
+    <string name="add_wifi">Toggle WiFi (Shizuku)</string>
+    <string name="wifi_on">Nyalakan WiFi</string>
+    <string name="wifi_off">Matikan WiFi</string>
 </resources>

@@ -23,6 +23,9 @@ object Automations {
         else -> trigger
     }
 
+    fun displayLabel(context: Context, index: Int, automation: Automation): String =
+        "${label(context, automation.trigger)} #$index"
+
     fun load(context: Context): MutableList<Automation> {
         val file = File(context.filesDir, FILE_NAME)
         if (!file.exists()) {
@@ -51,7 +54,8 @@ object Automations {
                     when (action.optString("type")) {
                         Actions.TYPE_OPEN_APP -> action.optString("package").takeIf { it.isNotBlank() }
                             ?.let { Action(Actions.TYPE_OPEN_APP, packageName = it) }
-                        Actions.TYPE_MEDIA_VOLUME, Actions.TYPE_BRIGHTNESS, Actions.TYPE_DND, Actions.TYPE_TORCH -> {
+                        Actions.TYPE_MEDIA_VOLUME, Actions.TYPE_BRIGHTNESS, Actions.TYPE_DND,
+                        Actions.TYPE_TORCH, Actions.TYPE_WIFI_TOGGLE -> {
                             val key = if (action.has("value")) "value" else "volume"
                             action.optInt(key, -1).takeIf { it >= 0 }
                                 ?.let { Action(action.optString("type"), value = it) }

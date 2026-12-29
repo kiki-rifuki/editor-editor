@@ -11,6 +11,7 @@ import android.provider.Settings
 object ActionPermissions {
     const val REQUEST_CAMERA = 2
     const val REQUEST_NOTIFICATIONS = 1
+    const val REQUEST_SHIZUKU = 3
 
     fun overlay(context: Context): Boolean = Settings.canDrawOverlays(context)
     fun writeSettings(context: Context): Boolean = Settings.System.canWrite(context)
@@ -33,6 +34,7 @@ object ActionPermissions {
         Actions.TYPE_DND -> dnd(context)
         Actions.TYPE_TORCH -> camera(context) && hasFlash(context)
         Actions.TYPE_OPEN_APP, Actions.TYPE_OPEN_URL -> overlay(context)
+        Actions.TYPE_WIFI_TOGGLE -> WifiToggle.granted()
         else -> true
     }
 
@@ -45,6 +47,7 @@ object ActionPermissions {
         }
         Actions.TYPE_OPEN_APP, Actions.TYPE_OPEN_URL ->
             "Izin tampil di atas aplikasi lain ditolak; aktifkan untuk membuka dari background"
+        Actions.TYPE_WIFI_TOGGLE -> WifiToggle.denialReason()
         else -> "Aksi tidak diizinkan"
     }
 

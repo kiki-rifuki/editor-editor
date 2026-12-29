@@ -17,8 +17,14 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
+import rikka.shizuku.Shizuku
 
 class MainActivity : Activity() {
+    private val shizukuPermissionListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
+        if (grantResult != PackageManager.PERMISSION_GRANTED) {
+            notifyDenied(Actions.TYPE_WIFI_TOGGLE)
+        }
+    }
     private lateinit var statusText: TextView
     private lateinit var toggleButton: Button
     private lateinit var automationList: LinearLayout
@@ -62,12 +68,16 @@ class MainActivity : Activity() {
             ActionPermissions.request(this, Actions.TYPE_OPEN_APP)
         }
         findViewById<Button>(R.id.add_automation).setOnClickListener { showTriggerPicker() }
+        findViewById<Button>(R.id.show_history).setOnClickListener { showHistory() }
+        findViewById<Button>(R.id.select_qs_automation).setOnClickListener { showTilePicker() }
+        Shizuku.addRequestPermissionResultListener(shizukuPermissionListener)
         refresh()
         renderAutomations()
     }
 
     override fun onResume() {
         super.onResume()
+        AppState.foregroundActivity = this
         refresh()
         pendingPermission?.let { type ->
             pendingPermission = null
@@ -75,6 +85,16 @@ class MainActivity : Activity() {
                 notifyDenied(type)
             }
         }
+    }
+
+    override fun onPause() {
+        AppState.foregroundActivity = null
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
+        super.onDestroy()
     }
 
     override fun onRequestPermissionsResult(
@@ -98,8 +118,28 @@ class MainActivity : Activity() {
 
     private fun requestPermission(type: String) {
         if (type == Actions.TYPE_MEDIA_VOLUME) return
+        if (type == Actions.TYPE_WIFI_TOGGLE) {
+            requestShizukuPermission()
+            return
+        }
         if (type != Actions.TYPE_TORCH) pendingPermission = type
         ActionPermissions.request(this, type)
+    }
+
+    private fun requestShizukuPermission() {
+        try {
+            if (Shizuku.isPreV11()) {
+                notifyDenied(Actions.TYPE_WIFI_TOGGLE)
+                return
+            }
+            if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+                Shizuku.requestPermission(ActionPermissions.REQUEST_SHIZUKU)
+            }
+        } catch (e: Exception) {
+            val message = "Shizuku tidak berjalan: ${e.javaClass.simpleName}"
+            DebugLog.append(this, "DENIED shizuku: $message")
+            DebugLog.show(this, message)
+        }
     }
 
     private fun refresh() {
@@ -122,7 +162,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
             }
             row.addView(TextView(this).apply {
-                text = "${Automations.label(this@MainActivity, automation.trigger)} (${automation.actions.size})"
+                text = "${Automations.displayLabel(this@MainActivity, index, automation)} (${automation.actions.size})"
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             row.addView(CheckBox(this).apply {
@@ -173,6 +213,57 @@ class MainActivity : Activity() {
                 Automations.save(this, automations)
                 DebugLog.append(this, "UI delete automation [$index] trigger=${removed.trigger}")
                 renderAutomations()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showHistory() {
+        fun dialog() {
+            val entries = DebugLog.loadHistory(this)
+            val text = if (entries.isEmpty()) {
+                getString(R.string.history_empty)
+            } else {
+                entries.joinToString("\n\n") { entry ->
+                    getString(
+                        R.string.history_format,
+                        entry.time,
+                        entry.automation,
+                        entry.action,
+                        if (entry.success) getString(R.string.history_success) else getString(R.string.history_failed),
+                        if (entry.reason.isBlank()) "" else " (${entry.reason})",
+                    )
+                }
+            }
+            AlertDialog.Builder(this)
+                .setTitle(R.string.history)
+                .setMessage(text)
+                .setPositiveButton(android.R.string.ok, null)
+                .setNeutralButton(R.string.clear_history) { _, _ ->
+                    DebugLog.clearHistory(this)
+                    DebugLog.append(this, "UI clear history")
+                    DebugLog.show(this, getString(R.string.clear_history))
+                    dialog()
+                }
+                .show()
+        }
+        dialog()
+    }
+
+    private fun showTilePicker() {
+        if (automations.isEmpty()) {
+            DebugLog.show(this, getString(R.string.empty_automations))
+            return
+        }
+        val labels = automations.mapIndexed { index, automation ->
+            Automations.displayLabel(this, index, automation)
+        }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.select_qs_automation)
+            .setItems(labels) { _, which ->
+                getSharedPreferences("qs", MODE_PRIVATE).edit().putInt("automation", which).apply()
+                DebugLog.append(this, "UI QS tile select [$which] ${labels[which]}")
+                DebugLog.show(this, labels[which])
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -266,6 +357,14 @@ class MainActivity : Activity() {
             text = getString(R.string.add_url)
             setOnClickListener { showUrlDialog { addAction(Action(Actions.TYPE_OPEN_URL, url = it)) } }
         })
+        root.addView(Button(this).apply {
+            text = getString(R.string.add_wifi)
+            setOnClickListener {
+                showChoiceDialog(R.string.add_wifi, R.string.wifi_on, R.string.wifi_off) {
+                    addAction(Action(Actions.TYPE_WIFI_TOGGLE, value = it))
+                }
+            }
+        })
 
         renderRows()
         val content = LinearLayout(this).apply {
@@ -287,6 +386,7 @@ class MainActivity : Activity() {
         Actions.TYPE_DND -> "${getString(R.string.add_dnd)}: ${getString(if (action.value == 1) R.string.on else R.string.off)}"
         Actions.TYPE_TORCH -> "${getString(R.string.add_torch)}: ${getString(if (action.value == 1) R.string.on else R.string.off)}"
         Actions.TYPE_OPEN_URL -> "${getString(R.string.add_url)}: ${action.url}"
+        Actions.TYPE_WIFI_TOGGLE -> "${getString(R.string.add_wifi)}: ${getString(if (action.value == 1) R.string.wifi_on else R.string.wifi_off)}"
         else -> action.type
     }
 

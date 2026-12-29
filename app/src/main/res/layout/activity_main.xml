@@ -36,5 +36,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/add_automation" />
+        <Button
+            android:id="@+id/select_qs_automation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/select_qs_automation" />
+        <Button
+            android:id="@+id/show_history"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/history" />
     </LinearLayout>
 </ScrollView>

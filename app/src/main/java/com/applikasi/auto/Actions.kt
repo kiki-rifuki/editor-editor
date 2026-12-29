@@ -22,6 +22,7 @@ object Actions {
     const val TYPE_DND = "dnd"
     const val TYPE_TORCH = "torch"
     const val TYPE_OPEN_URL = "open_url"
+    const val TYPE_WIFI_TOGGLE = "wifi_toggle"
 
     fun describe(action: Action): String = when (action.type) {
         TYPE_OPEN_APP -> "open_app(${action.packageName})"
@@ -30,17 +31,20 @@ object Actions {
         TYPE_DND -> "dnd(${if (action.value == 1) "on" else "off"})"
         TYPE_TORCH -> "torch(${if (action.value == 1) "on" else "off"})"
         TYPE_OPEN_URL -> "open_url(${action.url})"
+        TYPE_WIFI_TOGGLE -> "wifi_toggle(${if (action.value == 1) "on" else "off"})"
         else -> action.type
     }
 
-    fun run(context: Context, actions: List<Action>) {
+    fun run(context: Context, automation: String, actions: List<Action>) {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         actions.forEach { action ->
             val label = describe(action)
             if (!ActionPermissions.isGranted(context, action.type)) {
                 val message = ActionPermissions.message(context, action.type)
                 DebugLog.append(context, "SKIP $label: $message")
+                DebugLog.record(context, automation, label, false, message)
                 DebugLog.show(context, message)
+                if (action.type == TYPE_WIFI_TOGGLE) WifiToggle.openPanelIfForeground(context)
                 return@forEach
             }
             try {
@@ -91,16 +95,27 @@ object Actions {
                         if (uri.scheme != "http" && uri.scheme != "https") {
                             val message = "URL tidak valid (harus http/https): ${action.url}"
                             DebugLog.append(context, "SKIP $label: $message")
+                            DebugLog.record(context, automation, label, false, message)
                             DebugLog.show(context, message)
                             return@forEach
                         }
                         context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
+                    TYPE_WIFI_TOGGLE -> {
+                        WifiToggle.setWifi(context, action.value == 1) { ok, reason ->
+                            DebugLog.append(context, "${if (ok) "OK" else "GAGAL"} $label: $reason")
+                            DebugLog.record(context, automation, label, ok, reason)
+                            if (!ok) DebugLog.show(context, reason)
+                        }
+                        return@forEach
+                    }
                 }
                 DebugLog.append(context, "OK $label")
+                DebugLog.record(context, automation, label, true, "OK")
             } catch (e: Exception) {
                 val message = "GAGAL $label: ${e.javaClass.simpleName}: ${e.message}"
                 DebugLog.append(context, message)
+                DebugLog.record(context, automation, label, false, message)
                 DebugLog.show(context, message)
             }
         }
