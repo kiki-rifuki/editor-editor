@@ -46,8 +46,10 @@ object Actions {
             try {
                 when (action.type) {
                     TYPE_OPEN_APP -> {
-                        val intent = context.packageManager.getLaunchIntentForPackage(action.packageName)
-                            ?: throw IllegalArgumentException("package tidak ditemukan: ${action.packageName}")
+                        val packageName = action.packageName
+                            ?: throw IllegalArgumentException("package kosong")
+                        val intent = context.packageManager.getLaunchIntentForPackage(packageName)
+                            ?: throw IllegalArgumentException("package tidak ditemukan: $packageName")
                         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
                     TYPE_MEDIA_VOLUME -> {

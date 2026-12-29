@@ -15,7 +15,7 @@ object ActionPermissions {
     fun overlay(context: Context): Boolean = Settings.canDrawOverlays(context)
     fun writeSettings(context: Context): Boolean = Settings.System.canWrite(context)
     fun dnd(context: Context): Boolean =
-        context.getSystemService(Context.NOTIFICATION_SERVICE)
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager)
             ?.isNotificationPolicyAccessGranted == true
 
     fun camera(context: Context): Boolean =

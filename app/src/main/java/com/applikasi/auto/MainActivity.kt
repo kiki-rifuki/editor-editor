@@ -179,6 +179,50 @@ class MainActivity : Activity() {
     }
 
     private fun showEditor(index: Int) {
+        val actionRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun renderRows() {
+            actionRows.removeAllViews()
+            val list = automations[index].actions
+            if (list.isEmpty()) {
+                actionRows.addView(TextView(this).apply { text = getString(R.string.empty_actions) })
+                return
+            }
+            list.forEachIndexed { actionIndex, action ->
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                row.addView(TextView(this).apply {
+                    text = describeAction(action)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                })
+                row.addView(Button(this).apply {
+                    text = getString(R.string.remove)
+                    setOnClickListener {
+                        automations[index] = automations[index].copy(
+                            actions = automations[index].actions.toMutableList()
+                                .also { it.removeAt(actionIndex) },
+                        )
+                        Automations.save(this@MainActivity, automations)
+                        DebugLog.append(this@MainActivity, "UI remove action ${Actions.describe(action)}")
+                        renderRows()
+                        renderAutomations()
+                    }
+                })
+                actionRows.addView(row)
+            }
+        }
+        fun addAction(action: Action) {
+            automations[index] = automations[index].copy(
+                actions = automations[index].actions + action,
+            )
+            Automations.save(this, automations)
+            DebugLog.append(this, "UI add action [${index}] ${Actions.describe(action)}")
+            renderRows()
+            renderAutomations()
+            requestPermission(action.type)
+        }
+
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val columns = listOf(
             LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL },
@@ -229,50 +273,6 @@ class MainActivity : Activity() {
         columns.forEach { column ->
             column.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             root.addView(column)
-        }
-
-        val actionRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        fun renderRows() {
-            actionRows.removeAllViews()
-            val list = automations[index].actions
-            if (list.isEmpty()) {
-                actionRows.addView(TextView(this).apply { text = getString(R.string.empty_actions) })
-                return
-            }
-            list.forEachIndexed { actionIndex, action ->
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                }
-                row.addView(TextView(this).apply {
-                    text = describeAction(action)
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                })
-                row.addView(Button(this).apply {
-                    text = getString(R.string.remove)
-                    setOnClickListener {
-                        automations[index] = automations[index].copy(
-                            actions = automations[index].actions.toMutableList()
-                                .also { it.removeAt(actionIndex) },
-                        )
-                        Automations.save(this@MainActivity, automations)
-                        DebugLog.append(this@MainActivity, "UI remove action ${Actions.describe(action)}")
-                        renderRows()
-                        renderAutomations()
-                    }
-                })
-                actionRows.addView(row)
-            }
-        }
-        fun addAction(action: Action) {
-            automations[index] = automations[index].copy(
-                actions = automations[index].actions + action,
-            )
-            Automations.save(this, automations)
-            DebugLog.append(this, "UI add action [${index}] ${Actions.describe(action)}")
-            renderRows()
-            renderAutomations()
-            requestPermission(action.type)
         }
 
         renderRows()
