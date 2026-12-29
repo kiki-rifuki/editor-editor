@@ -10,6 +10,7 @@ import android.provider.Settings
 import rikka.shizuku.Shizuku
 
 object WifiToggle {
+    private var args: Shizuku.UserServiceArgs? = null
     private var connection: ServiceConnection? = null
 
     fun granted(): Boolean = try {
@@ -31,10 +32,11 @@ object WifiToggle {
             openPanelIfForeground(context)
             return
         }
-        val args = Shizuku.UserServiceArgs(ComponentName(context, WifiUserService::class.java))
+        val serviceArgs = Shizuku.UserServiceArgs(ComponentName(context, WifiUserService::class.java))
             .daemon(false)
             .processNameSuffix("wifi")
             .version(1)
+        args = serviceArgs
         val conn = object : ServiceConnection {
             override fun onServiceConnected(name: ComponentName?, binder: IBinder) {
                 try {
@@ -55,7 +57,7 @@ object WifiToggle {
         }
         try {
             connection = conn
-            Shizuku.bindUserService(args, conn)
+            Shizuku.bindUserService(serviceArgs, conn)
         } catch (e: Exception) {
             val reason = "Shizuku tidak bisa dipakai: ${e.javaClass.simpleName}: ${e.message}"
             onResult(false, reason)
@@ -79,7 +81,10 @@ object WifiToggle {
     }
 
     private fun detach() {
-        connection?.let { conn -> runCatching { Shizuku.unbindUserService(conn) } }
+        val conn = connection ?: return
+        val serviceArgs = args ?: return
+        runCatching { Shizuku.unbindUserService(serviceArgs, conn, true) }
         connection = null
+        args = null
     }
 }

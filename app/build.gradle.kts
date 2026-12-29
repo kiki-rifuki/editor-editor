@@ -22,6 +22,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    buildFeatures {
+        aidl = true
+    }
     val keystore = System.getenv("SIGNING_KEYSTORE")
     if (keystore != null) {
         signingConfigs {
