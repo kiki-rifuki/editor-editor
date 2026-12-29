@@ -230,7 +230,7 @@ class MainActivity : Activity() {
         )
         columns[0].addView(Button(this).apply {
             text = getString(R.string.add_open_app)
-            setOnClickListener { showAppPicker { addAction(index, Action(Actions.TYPE_OPEN_APP, packageName = it)) } }
+            setOnClickListener { showAppPicker { addAction(Action(Actions.TYPE_OPEN_APP, packageName = it)) } }
         })
         columns[1].addView(Button(this).apply {
             text = getString(R.string.add_volume)
@@ -238,7 +238,7 @@ class MainActivity : Activity() {
                 val max = getSystemService(AudioManager::class.java)
                     .getStreamMaxVolume(AudioManager.STREAM_MUSIC)
                 showSeekDialog(R.string.add_volume, max) {
-                    addAction(index, Action(Actions.TYPE_MEDIA_VOLUME, value = it))
+                    addAction(Action(Actions.TYPE_MEDIA_VOLUME, value = it))
                 }
             }
         })
@@ -246,7 +246,7 @@ class MainActivity : Activity() {
             text = getString(R.string.add_brightness)
             setOnClickListener {
                 showSeekDialog(R.string.add_brightness, 255) {
-                    addAction(index, Action(Actions.TYPE_BRIGHTNESS, value = it))
+                    addAction(Action(Actions.TYPE_BRIGHTNESS, value = it))
                 }
             }
         })
@@ -254,7 +254,7 @@ class MainActivity : Activity() {
             text = getString(R.string.add_dnd)
             setOnClickListener {
                 showChoiceDialog(R.string.add_dnd, R.string.dnd_on, R.string.dnd_off) {
-                    addAction(index, Action(Actions.TYPE_DND, value = it))
+                    addAction(Action(Actions.TYPE_DND, value = it))
                 }
             }
         })
@@ -262,13 +262,13 @@ class MainActivity : Activity() {
             text = getString(R.string.add_torch)
             setOnClickListener {
                 showChoiceDialog(R.string.add_torch, R.string.torch_on, R.string.torch_off) {
-                    addAction(index, Action(Actions.TYPE_TORCH, value = it))
+                    addAction(Action(Actions.TYPE_TORCH, value = it))
                 }
             }
         })
         columns[1].addView(Button(this).apply {
             text = getString(R.string.add_url)
-            setOnClickListener { showUrlDialog { addAction(index, Action(Actions.TYPE_OPEN_URL, url = it)) } }
+            setOnClickListener { showUrlDialog { addAction(Action(Actions.TYPE_OPEN_URL, url = it)) } }
         })
         columns.forEach { column ->
             column.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
