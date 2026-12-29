@@ -224,15 +224,11 @@ class MainActivity : Activity() {
         }
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val columns = listOf(
-            LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL },
-            LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL },
-        )
-        columns[0].addView(Button(this).apply {
+        root.addView(Button(this).apply {
             text = getString(R.string.add_open_app)
             setOnClickListener { showAppPicker { addAction(Action(Actions.TYPE_OPEN_APP, packageName = it)) } }
         })
-        columns[1].addView(Button(this).apply {
+        root.addView(Button(this).apply {
             text = getString(R.string.add_volume)
             setOnClickListener {
                 val max = getSystemService(AudioManager::class.java)
@@ -242,7 +238,7 @@ class MainActivity : Activity() {
                 }
             }
         })
-        columns[0].addView(Button(this).apply {
+        root.addView(Button(this).apply {
             text = getString(R.string.add_brightness)
             setOnClickListener {
                 showSeekDialog(R.string.add_brightness, 255) {
@@ -250,7 +246,7 @@ class MainActivity : Activity() {
                 }
             }
         })
-        columns[1].addView(Button(this).apply {
+        root.addView(Button(this).apply {
             text = getString(R.string.add_dnd)
             setOnClickListener {
                 showChoiceDialog(R.string.add_dnd, R.string.dnd_on, R.string.dnd_off) {
@@ -258,7 +254,7 @@ class MainActivity : Activity() {
                 }
             }
         })
-        columns[0].addView(Button(this).apply {
+        root.addView(Button(this).apply {
             text = getString(R.string.add_torch)
             setOnClickListener {
                 showChoiceDialog(R.string.add_torch, R.string.torch_on, R.string.torch_off) {
@@ -266,14 +262,10 @@ class MainActivity : Activity() {
                 }
             }
         })
-        columns[1].addView(Button(this).apply {
+        root.addView(Button(this).apply {
             text = getString(R.string.add_url)
             setOnClickListener { showUrlDialog { addAction(Action(Actions.TYPE_OPEN_URL, url = it)) } }
         })
-        columns.forEach { column ->
-            column.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            root.addView(column)
-        }
 
         renderRows()
         val content = LinearLayout(this).apply {
